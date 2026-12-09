@@ -1,18 +1,1 @@
-@echo off
-chcp 65001 >nul
-
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); " ^
-  "if (-not $isAdmin) { Start-Process -FilePath '%~f0' -Verb RunAs; exit }; " ^
-  "Add-Type -AssemblyName System.Windows.Forms; " ^
-  "$taskName = 'Zapret'; " ^
-  "$existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue; " ^
-  "if (-not $existing) { " ^
-  "  [System.Windows.Forms.MessageBox]::Show('Задача «Zapret» не найдена в Планировщике задач.', 'Zapret — Автозапуск', 'OK', 'Information') | Out-Null; exit " ^
-  "}; " ^
-  "try { " ^
-  "  Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop | Out-Null; " ^
-  "  [System.Windows.Forms.MessageBox]::Show('Задача «Zapret» успешно удалена из автозагрузки!', 'Zapret — Автозапуск', 'OK', 'Information') | Out-Null; " ^
-  "} catch { " ^
-  "  [System.Windows.Forms.MessageBox]::Show('Не удалось удалить задачу:' + [Environment]::NewLine + $_.Exception.Message, 'Zapret — Ошибка', 'OK', 'Error') | Out-Null; " ^
-  "}"
+@set "SELF=%~f0"& powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { $tOk = [regex]::Unescape('Zapret \u2014 \u0410\u0432\u0442\u043E\u0437\u0430\u043F\u0443\u0441\u043A'); $tErr = [regex]::Unescape('Zapret \u2014 \u041E\u0448\u0438\u0431\u043A\u0430'); $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); if (-not $isAdmin) { try { Start-Process -FilePath $env:SELF -Verb RunAs } catch {}; exit }; Add-Type -AssemblyName System.Windows.Forms; $tasks = @(Get-ScheduledTask -TaskName 'Zapret' -ErrorAction SilentlyContinue); if ($tasks.Count -eq 0) { [void][System.Windows.Forms.MessageBox]::Show([regex]::Unescape('\u0417\u0430\u0434\u0430\u0447\u0430 \u00ABZapret\u00BB \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432 \u041F\u043B\u0430\u043D\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u0435 \u0437\u0430\u0434\u0430\u0447.'), $tOk, 'OK', 'Information'); exit }; foreach ($t in $tasks) { [void](Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop) }; [void][System.Windows.Forms.MessageBox]::Show([regex]::Unescape('\u0417\u0430\u0434\u0430\u0447\u0430 \u00ABZapret\u00BB \u0443\u0441\u043F\u0435\u0448\u043D\u043E \u0443\u0434\u0430\u043B\u0435\u043D\u0430 \u0438\u0437 \u0430\u0432\u0442\u043E\u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438!'), $tOk, 'OK', 'Information') } catch { Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show([regex]::Unescape('\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u0434\u0430\u0447\u0443:') + [Environment]::NewLine + $_.Exception.Message, $tErr, 'OK', 'Error') }"
