@@ -188,6 +188,8 @@ public class ZapretApp : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    private static readonly string[] ZapretProcessNames = new string[] { "winws", "winws2" };
+
     private Panel headerCard;
     private Panel folderBox;
     private Label lblTitle;
@@ -700,7 +702,10 @@ public class ZapretApp : Form
         foreach (string f in files)
         {
             string name = Path.GetFileName(f);
-            if (name == "_zapret_bg_runner.bat") continue;
+            if (string.Equals(name, "_zapret_bg_runner.bat", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, "service.bat", StringComparison.OrdinalIgnoreCase))
+                continue;
+
             ToolStripItem item = batMenu.Items.Add(name);
             item.Click += delegate(object s, EventArgs args) {
                 ToolStripItem clicked = (ToolStripItem)s;
@@ -719,19 +724,30 @@ public class ZapretApp : Form
         }
     }
 
-    private bool IsZapretRunning()
+    private bool IsProcessRunning(string processName)
     {
-        bool found = false;
-        Process[] winws = Process.GetProcessesByName("winws");
-        if (winws.Length > 0)
-        {
-            found = true;
-        }
-        foreach (Process p in winws)
+        Process[] procs = Process.GetProcessesByName(processName);
+        bool found = procs.Length > 0;
+        foreach (Process p in procs)
         {
             try { p.Dispose(); } catch {}
         }
-        if (found) return true;
+        return found;
+    }
+
+    private string GetRunningEngineName()
+    {
+        if (IsProcessRunning("winws2")) return "winws2.exe";
+        if (IsProcessRunning("winws")) return "winws.exe";
+        return "winws2.exe";
+    }
+
+    private bool IsZapretRunning()
+    {
+        foreach (string procName in ZapretProcessNames)
+        {
+            if (IsProcessRunning(procName)) return true;
+        }
 
         if (spawnedPid > 0)
         {
@@ -771,7 +787,7 @@ public class ZapretApp : Form
         {
             string content = File.ReadAllText(batPath, Encoding.UTF8);
             content = Regex.Replace(content, @"\s+/min\s+", " /b ", RegexOptions.IgnoreCase);
-            File.WriteAllText(runnerPath, content, Encoding.UTF8);
+            File.WriteAllText(runnerPath, content, new UTF8Encoding(false));
         }
         catch
         {
@@ -803,9 +819,12 @@ public class ZapretApp : Form
             RunHiddenTaskkill("/F /T /PID " + spawnedPid);
             spawnedPid = 0;
         }
-        if (IsZapretRunning())
+        foreach (string procName in ZapretProcessNames)
         {
-            RunHiddenTaskkill("/F /IM winws.exe /T");
+            if (IsProcessRunning(procName))
+            {
+                RunHiddenTaskkill("/F /IM " + procName + ".exe /T");
+            }
         }
         if (!string.IsNullOrEmpty(selectedFolder))
         {
@@ -835,7 +854,7 @@ public class ZapretApp : Form
     {
         bool running = IsZapretRunning();
         int stateInt = running ? 1 : 0;
-        string name = string.IsNullOrEmpty(selectedBat) ? "winws.exe" : selectedBat;
+        string name = string.IsNullOrEmpty(selectedBat) ? GetRunningEngineName() : selectedBat;
 
         if (!force && stateInt == lastRunningState && name == lastBatName)
             return;
