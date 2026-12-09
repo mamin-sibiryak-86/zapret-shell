@@ -10,11 +10,11 @@
 
 <br>
 
-<img width="424" alt="Главное окно Zapret Shell" src="ССЫЛКА_НА_СКРИН_1" />
+<img width="423" height="302" alt="image" src="https://github.com/user-attachments/assets/8f8bf2c5-eafd-4473-8ad3-8fcfbc12d8b5" />
 
 <br><br>
 
-<img width="660" alt="Окно подбора стратегий Zapret Shell" src="ССЫЛКА_НА_СКРИН_2" />
+<img width="656" height="482" alt="image" src="https://github.com/user-attachments/assets/9c8841ab-8e0b-4142-8522-f113a6b92962" />
 
 </div>
 
